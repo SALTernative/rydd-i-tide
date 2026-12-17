@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruter – 135 708 gjenstander</title>
+<meta name="claude:search" content="Animert rutegraf der 136 ruter fylles opp én etter én, hver rute er 1 000 gjenstander funnet i plukkanalyser på strender, fordelt på fire regioner fra Svalbard til Sørlandet. Et stort tall teller opp til 135 708 over grafen. Laget for å bygges inn i en StoryMap, i stil med en årsoppsummering.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ECF6F1;--ink:#193F21;--soft:#5E6B62;--line:#B5D9BE;--accent:#0097A7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+svg{display:block;width:100%;height:100%;max-height:100vh}
+.r{transform-box:fill-box;transform-origin:center;transform:scale(.3);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.3,1.2),opacity .2s ease-out}
+.r.on{transform:none;opacity:1}
+.big{font-weight:800;font-size:176px;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+.lt{font-size:34px;font-weight:400}
+.ln{font-weight:800;font-variant-numeric:tabular-nums}
+.note{font-size:28px;fill:var(--soft)}
+button{position:absolute;right:12px;bottom:12px;font:14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+<main>
+  <p class="sr" id="sr"></p>
+  <svg id="g" viewBox="0 0 1080 1080" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+    <text id="big" class="big" x="60" y="214" fill="#193F21">0</text>
+    <g id="ruter"></g>
+    <g id="leg"></g>
+    <text class="note" x="67" y="1010">1 rute = 1 000 gjenstander. 162 plukkanalyser på 36 strender.</text>
+  </svg>
+  <button type="button" id="igjen">Spill av igjen</button>
+</main>
+<script>
+{
+  // ---- Tallene ------------------------------------------------------------
+  const REG = [
+    { navn: "Svalbard",                 n: 16710, ruter: 17, farge: "#193F21" },
+    { navn: "Nord-Norge",               n: 27932, ruter: 28, farge: "#0097A7" },
+    { navn: "Vestlandet og Midt-Norge", n: 59554, ruter: 60, farge: "#7FB48D" },
+    { navn: "Østlandet og Sørlandet",   n: 31512, ruter: 31, farge: "#B4D9E8" }
+  ];
+  const TOTAL = 135708;
+  const STEG = 15;          // ms mellom hver rute
+  // -------------------------------------------------------------------------
+
+  const NS = "http://www.w3.org/2000/svg";
+  const fmt = n => Math.round(n).toLocaleString("nb-NO").replace(/\s/g, "\u00A0");
+  const COLS = 17, CELL = 50, GAP = 6, X0 = 67, Y0 = 266;
+
+  const ruterG = document.getElementById("ruter");
+  const legG = document.getElementById("leg");
+  const big = document.getElementById("big");
+  const rects = [];
+  const spenn = [];   // [første, siste] rute per region
+  let i = 0;
+  REG.forEach((r, k) => {
+    const start = i;
+    for (let j = 0; j < r.ruter; j++, i++) {
+      const el = document.createElementNS(NS, "rect");
+      const row = Math.floor(i / COLS), col = i % COLS;
+      el.setAttribute("x", X0 + col * (CELL + GAP));
+      el.setAttribute("y", Y0 + row * (CELL + GAP));
+      el.setAttribute("width", CELL); el.setAttribute("height", CELL);
+      el.setAttribute("rx", 4); el.setAttribute("fill", r.farge);
+      el.setAttribute("class", "r");
+      ruterG.appendChild(el); rects.push(el);
+    }
+    spenn.push([start, i - 1]);
+    const y = 772 + k * 54;
+    const sq = document.createElementNS(NS, "rect");
+    sq.setAttribute("x", X0); sq.setAttribute("y", y - 28);
+    sq.setAttribute("width", 32); sq.setAttribute("height", 32);
+    sq.setAttribute("rx", 4); sq.setAttribute("fill", r.farge);
+    legG.appendChild(sq);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", X0 + 48); t.setAttribute("y", y); t.setAttribute("class", "lt");
+    t.setAttribute("fill", "#193F21");
+    const num = document.createElementNS(NS, "tspan");
+    num.setAttribute("class", "ln"); num.textContent = "0";
+    const navn = document.createElementNS(NS, "tspan");
+    navn.textContent = "\u00A0" + r.navn;
+    t.appendChild(num); t.appendChild(navn); legG.appendChild(t);
+    r.el = num;
+  });
+
+  document.getElementById("sr").textContent =
+    `${fmt(TOTAL)} gjenstander registrert i plukkanalyser: ` +
+    REG.map(r => `${fmt(r.n)} på ${r.navn}`).join(", ") + ".";
+
+  const roligst = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf = 0, timers = [];
+
+  function slutt() {
+    rects.forEach(r => r.classList.add("on"));
+    REG.forEach(r => r.el.textContent = fmt(r.n));
+    big.textContent = fmt(TOTAL);
+  }
+  function spill() {
+    cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
+    if (roligst) { slutt(); return; }
+    rects.forEach(r => r.classList.remove("on"));
+    REG.forEach(r => r.el.textContent = "0"); big.textContent = "0";
+    // tving ny layout så overgangen starter på nytt
+    void ruterG.getBoundingClientRect();
+    rects.forEach((r, k) => timers.push(setTimeout(() => r.classList.add("on"), 120 + k * STEG)));
+    const start = performance.now() + 120;
+    const varighet = rects.length * STEG + 300;
+    const steg = now => {
+      const t = Math.max(0, now - start);
+      // det store tallet er summen av regionene, så det følger rutene
+      let sum = 0;
+      REG.forEach((r, k) => {
+        const a = spenn[k][0] * STEG, b = (spenn[k][1] + 1) * STEG + 250;
+        const p = Math.min(1, Math.max(0, (t - a) / (b - a)));
+        const v = Math.round(r.n * p); sum += v;
+        r.el.textContent = fmt(v);
+      });
+      big.textContent = fmt(sum);
+      if (t < varighet) raf = requestAnimationFrame(steg); else slutt();
+    };
+    raf = requestAnimationFrame(steg);
+  }
+
+  let spilt = false;
+  const obs = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting && !spilt) { spilt = true; spill(); }
+  }, { threshold: 0.4 });
+  obs.observe(document.getElementById("g"));
+  setTimeout(() => { if (!spilt) { spilt = true; spill(); } }, 1500);
+  document.getElementById("igjen").addEventListener("click", spill);
+}
+</script>
+</body>
+</html>
